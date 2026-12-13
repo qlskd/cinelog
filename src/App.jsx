@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { createMovie } from "./patterns/movieFactory";
 import { sortMovies } from "./patterns/movieSortStrategy";
-import { movieRepository } from "./patterns/movieRepository";
+import { movieFacade } from "./patterns/movieFacade";
 
 import {
   onAuthStateChanged,
@@ -96,7 +95,7 @@ const fetchMovies = async () => {
   if (!auth.currentUser) return;
 
   try {
-    const movieList = await movieRepository.getAll(
+    const movieList = await movieFacade.getMovies(
       auth.currentUser.uid
     );
     setMovies(movieList);
@@ -124,12 +123,11 @@ const filteredMovies = sortMovies(
     return;
   }
   try {
-    const newMovie = createMovie(
+    await movieFacade.addMovie(
       movie,
       auth.currentUser.uid,
       serverTimestamp()
     );
-    await movieRepository.create(newMovie);
     alert("영화가 저장되었습니다.");
     setMovie({
       title: "",
@@ -150,7 +148,7 @@ const handleUpdateMovie = async (e) => {
   e.preventDefault();
   if (!auth.currentUser || !editingMovieId) return;
   try {
-    await movieRepository.update(editingMovieId, {
+    await movieRepository.updateMovie(editingMovieId, {
       title: movie.title,
       director: movie.director,
       year: Number(movie.year),
@@ -179,7 +177,7 @@ const handleDeleteMovie = async (movieId) => {
   const confirmed = window.confirm("이 영화를 삭제하시겠습니까?");
   if (!confirmed) return;
   try {
-    await movieRepository.delete(movieId);
+    await movieFacade.deleteMovie(movieId);
     alert("영화가 삭제되었습니다.");
     await fetchMovies();
   } catch (error) {
