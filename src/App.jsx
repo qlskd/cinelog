@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { sortMovies } from "./patterns/movieSortStrategy";
 import { movieFacade } from "./patterns/movieFacade";
+import {
+  UpdateMovieCommand,
+  DeleteMovieCommand,
+} from "./patterns/movieCommand";
 
 import {
   onAuthStateChanged,
@@ -148,7 +152,10 @@ const handleUpdateMovie = async (e) => {
   e.preventDefault();
   if (!auth.currentUser || !editingMovieId) return;
   try {
-    await movieRepository.updateMovie(editingMovieId, {
+    const command = new UpdateMovieCommand(
+      movieFacade,
+      editingMovieId,
+    {
       title: movie.title,
       director: movie.director,
       year: Number(movie.year),
@@ -156,6 +163,7 @@ const handleUpdateMovie = async (e) => {
       date: movie.date,
       review: movie.review,
     });
+    await command.execute();
     alert("영화 정보가 수정되었습니다.");
     setMovie({
       title: "",
@@ -177,7 +185,11 @@ const handleDeleteMovie = async (movieId) => {
   const confirmed = window.confirm("이 영화를 삭제하시겠습니까?");
   if (!confirmed) return;
   try {
-    await movieFacade.deleteMovie(movieId);
+    const command = new DeleteMovieCommand(
+      movieFacade,
+      movieId
+    );
+    await command.execute();
     alert("영화가 삭제되었습니다.");
     await fetchMovies();
   } catch (error) {
