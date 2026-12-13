@@ -237,7 +237,10 @@ const handleDeleteMovie = async (movieId) => {
           </p>
           <button
             className="primary-button"
-            onClick={() => document.getElementById("auth")?.scrollIntoView()}
+            onClick={() => 
+              document
+                .getElementById(user ? "movie-form" : "auth")
+                ?.scrollIntoView({behavior: "smooth"})}
           >
             Get Started
           </button>
