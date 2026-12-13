@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -9,6 +10,14 @@ import { auth } from "./firebase";
 import "./App.css";
 
 function App() {
+  useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    setUser(currentUser);
+  });
+
+  return () => unsubscribe();
+  }, []);
+
   const [user, setUser] = useState(auth.currentUser);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
