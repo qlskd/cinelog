@@ -34,6 +34,8 @@ function App() {
   review: "",
   });
   const [movies, setMovies] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortOrder, setSortOrder] = useState("latest");
   const [editingMovieId, setEditingMovieId] = useState(null);
 
   useEffect(() => {
@@ -109,6 +111,26 @@ const fetchMovies = async () => {
     console.error("영화 목록 조회 실패:", error);
   }
 };
+
+const filteredMovies = movies
+  .filter((item) => {
+    const keyword = searchTerm.toLowerCase();
+
+    return (
+      item.title.toLowerCase().includes(keyword) ||
+      item.director.toLowerCase().includes(keyword)
+    );
+  })
+  .sort((a, b) => {
+    if (sortOrder === "rating") {
+      return b.rating - a.rating;
+    }
+
+    return (
+      (b.createdAt?.seconds || 0) -
+      (a.createdAt?.seconds || 0)
+    );
+  });
 
   const handleAddMovie = async (e) => {
   e.preventDefault();
@@ -267,18 +289,15 @@ const handleDeleteMovie = async (movieId) => {
             </div>
           </section>
         ) : (
-          <section className="collection" id="collection">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">YOUR ARCHIVE</p>
-                <h2>My Collection</h2>
-              </div>
-              <span className="movie-count">{movies.length} MOVIES</span>
-            </div>
-            <p className="welcome-user">
-              {user.email}님, 환영합니다.
-            </p>
-            <form
+          <>
+          <section className="add-movie-section">
+            <div className="add-movie-container">
+              <p className="eyebrow">YOUR MOVIE DIARY</p>
+              <h2>Record Your Movie</h2>
+              <p className="welcome-user">
+                {user.email}님, 환영합니다.
+              </p>
+              <form
               id="movie-form"
               className="movie-form"
               onSubmit={editingMovieId ? handleUpdateMovie : handleAddMovie}
@@ -357,15 +376,45 @@ const handleDeleteMovie = async (movieId) => {
                 </button>
               )}
             </form>
+            </div>
+          </section>
+          <section className="collection" id="collection">
+            <div className="movie-controls">
+              <input
+                type="text"
+                placeholder="영화 제목 또는 감독 검색..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+              >
+                <option value="latest">최신 등록순</option>
+                <option value="rating">평점 높은 순</option>
+              </select>
+            </div>
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">YOUR ARCHIVE</p>
+                <h2>My Collection</h2>
+              </div>
+              <span className="movie-count">
+                {filteredMovies.length} / {movies.length} MOVIES
+              </span>
+            </div>
             {movies.length === 0 ? (
               <div className="empty-state">
-                <div className="film-icon">✦</div>
-                <h3>Your collection starts here.</h3>
-                <p>아직 기록된 영화가 없습니다.</p>
+                <p>아직 등록된 영화가 없습니다.</p>
+              </div>
+            ) : filteredMovies.length === 0 ? (
+              <div className="empty-state">
+                <p>검색 결과가 없습니다.</p>
+                <span>다른 제목이나 감독 이름으로 검색해 보세요.</span>
               </div>
             ) : (
               <div className="movie-grid">
-                {movies.map((item) => (
+                {filteredMovies.map((item) => (
                   <div className="movie-card" key={item.id}>
                     <h3>{item.title}</h3>
                     <p>감독: {item.director}</p>
@@ -405,6 +454,7 @@ const handleDeleteMovie = async (movieId) => {
               </div>
             )}
           </section>
+          </>
         )}
       </main>
 
