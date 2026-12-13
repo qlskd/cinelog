@@ -1,24 +1,50 @@
 
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+
 import {
+  onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-import { auth } from "./firebase";
+
+import {
+  collection,
+  addDoc,
+  serverTimestamp,
+  query,
+  where,
+  getDocs,
+} from "firebase/firestore";
+
+import { auth, db } from "./firebase";
 import "./App.css";
 
 function App() {
-  useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-    setUser(currentUser);
+  const [user, setUser] = useState(auth.currentUser);
+  const [movie, setMovie] = useState({
+  title: "",
+  director: "",
+  year: "",
+  rating: "5",
+  date: "",
+  review: "",
   });
+  const [movies, setMovies] = useState([]);
 
-  return () => unsubscribe();
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+
+      if (currentUser) {
+        fetchMovies();
+      } else {
+        setMovies([]);
+      }
+    });
+    return () => unsubscribe();
   }, []);
 
-  const [user, setUser] = useState(auth.currentUser);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(true);
@@ -50,9 +76,69 @@ function App() {
   };
 
   const handleLogout = async () => {
+  try {
     await signOut(auth);
     setUser(null);
-  };
+  } catch (error) {
+    console.error("로그아웃 실패:", error);
+  }
+};
+
+const fetchMovies = async () => {
+  if (!auth.currentUser) return;
+
+  try {
+    const q = query(
+      collection(db, "movies"),
+      where("userId", "==", auth.currentUser.uid)
+    );
+
+    const querySnapshot = await getDocs(q);
+
+    const movieList = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    setMovies(movieList);
+  } catch (error) {
+    console.error("영화 목록 조회 실패:", error);
+  }
+};
+
+  const handleAddMovie = async (e) => {
+  e.preventDefault();
+
+  if (!auth.currentUser) {
+    alert("로그인이 필요합니다.");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "movies"), {
+      ...movie,
+      year: Number(movie.year),
+      rating: Number(movie.rating),
+      userId: auth.currentUser.uid,
+      createdAt: serverTimestamp(),
+    });
+
+    alert("영화가 저장되었습니다.");
+    await fetchMovies();
+
+    setMovie({
+      title: "",
+      director: "",
+      year: "",
+      rating: "5",
+      date: "",
+      review: "",
+    });
+  } catch (error) {
+    console.error(error);
+    alert("영화 저장에 실패했습니다.");
+  }
+};
 
   return (
     <div className="app">
@@ -143,16 +229,91 @@ function App() {
                 <p className="eyebrow">YOUR ARCHIVE</p>
                 <h2>My Collection</h2>
               </div>
-              <span className="movie-count">0 MOVIES</span>
+              <span className="movie-count">{movies.length} MOVIES</span>
             </div>
             <p className="welcome-user">
               {user.email}님, 환영합니다.
             </p>
-            <div className="empty-state">
-              <div className="film-icon">✦</div>
-              <h3>Your collection starts here.</h3>
-              <p>아직 기록된 영화가 없습니다.</p>
-            </div>
+            <form className="movie-form" onSubmit={handleAddMovie}>
+              <h3>Add a New Movie</h3>
+
+              <input
+                type="text"
+                placeholder="영화 제목"
+                value={movie.title}
+                onChange={(e) => setMovie({ ...movie, title: e.target.value })}
+                required
+              />
+
+              <input
+                type="text"
+                placeholder="감독"
+                value={movie.director}
+                onChange={(e) => setMovie({ ...movie, director: e.target.value })}
+                required
+              />
+
+              <input
+                type="number"
+                placeholder="개봉 연도"
+                value={movie.year}
+                onChange={(e) => setMovie({ ...movie, year: e.target.value })}
+                min="1888"
+                max="2100"
+                required
+              />
+
+              <label>평점</label>
+              <select
+                value={movie.rating}
+                onChange={(e) => setMovie({ ...movie, rating: e.target.value })}
+              >
+                <option value="5">★★★★★ (5점)</option>
+                <option value="4">★★★★ (4점)</option>
+                <option value="3">★★★ (3점)</option>
+                <option value="2">★★ (2점)</option>
+                <option value="1">★ (1점)</option>
+              </select>
+
+              <label>관람일</label>
+              <input
+                type="date"
+                value={movie.date}
+                onChange={(e) => setMovie({ ...movie, date: e.target.value })}
+                required
+              />
+
+              <textarea
+                placeholder="영화 감상평을 작성하세요."
+                value={movie.review}
+                onChange={(e) => setMovie({ ...movie, review: e.target.value })}
+                rows="4"
+              />
+
+              <button type="submit" className="primary-button">
+                Save Movie
+              </button>
+            </form>
+            {movies.length === 0 ? (
+              <div className="empty-state">
+                <div className="film-icon">✦</div>
+                <h3>Your collection starts here.</h3>
+                <p>아직 기록된 영화가 없습니다.</p>
+              </div>
+            ) : (
+              <div className="movie-grid">
+                {movies.map((item) => (
+                  <div className="movie-card" key={item.id}>
+                    <h3>{item.title}</h3>
+                    <p>감독: {item.director}</p>
+                    <p>개봉 연도: {item.year}</p>
+                    <p>평점: {"★".repeat(item.rating)}</p>
+                    <p>관람일: {item.date}</p>
+                    <p className="movie-review">{item.review || "감상평 없음"}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
       </main>

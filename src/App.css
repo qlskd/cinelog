@@ -258,3 +258,85 @@ footer {
 .auth-card h2 {
   color: #f5f3ed;
 }
+.movie-form {
+  max-width: 600px;
+  margin: 50px auto;
+  padding: 30px;
+  background: #181818;
+  border: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.movie-form h3 {
+  color: #c9a96e;
+  margin-bottom: 10px;
+}
+
+.movie-form input,
+.movie-form select,
+.movie-form textarea {
+  width: 100%;
+  padding: 14px;
+  background: #101010;
+  border: 1px solid #333;
+  color: #f5f3ed;
+  outline: none;
+}
+
+.movie-form input:focus,
+.movie-form select:focus,
+.movie-form textarea:focus {
+  border-color: #c9a96e;
+}
+
+.movie-form label {
+  color: #c9a96e;
+  font-size: 13px;
+}
+
+.movie-form textarea {
+  resize: vertical;
+}
+
+.movie-form button {
+  margin-top: 10px;
+}
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+  margin-top: 35px;
+}
+
+.movie-card {
+  padding: 25px;
+  background: #181818;
+  border: 1px solid #333;
+  transition: border-color 0.2s;
+}
+
+.movie-card:hover {
+  border-color: #c9a96e;
+}
+
+.movie-card h3 {
+  color: #c9a96e;
+  font-size: 21px;
+  margin-bottom: 18px;
+}
+
+.movie-card p {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.movie-card .movie-review {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid #333;
+  color: #f5f3ed;
+  white-space: pre-wrap;
+}
