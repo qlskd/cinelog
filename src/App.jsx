@@ -15,6 +15,9 @@ import {
   query,
   where,
   getDocs,
+  doc,
+  updateDoc,
+  deleteDoc,
 } from "firebase/firestore";
 
 import { auth, db } from "./firebase";
@@ -31,6 +34,7 @@ function App() {
   review: "",
   });
   const [movies, setMovies] = useState([]);
+  const [editingMovieId, setEditingMovieId] = useState(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -113,7 +117,6 @@ const fetchMovies = async () => {
     alert("로그인이 필요합니다.");
     return;
   }
-
   try {
     await addDoc(collection(db, "movies"), {
       ...movie,
@@ -122,10 +125,7 @@ const fetchMovies = async () => {
       userId: auth.currentUser.uid,
       createdAt: serverTimestamp(),
     });
-
     alert("영화가 저장되었습니다.");
-    await fetchMovies();
-
     setMovie({
       title: "",
       director: "",
@@ -134,11 +134,55 @@ const fetchMovies = async () => {
       date: "",
       review: "",
     });
+    await fetchMovies();
   } catch (error) {
     console.error(error);
     alert("영화 저장에 실패했습니다.");
   }
 };
+
+const handleUpdateMovie = async (e) => {
+  e.preventDefault();
+  if (!auth.currentUser || !editingMovieId) return;
+  try {
+    await updateDoc(doc(db, "movies", editingMovieId), {
+      title: movie.title,
+      director: movie.director,
+      year: Number(movie.year),
+      rating: Number(movie.rating),
+      date: movie.date,
+      review: movie.review,
+    });
+    alert("영화 정보가 수정되었습니다.");
+    setMovie({
+      title: "",
+      director: "",
+      year: "",
+      rating: "5",
+      date: "",
+      review: "",
+    });
+    setEditingMovieId(null);
+    await fetchMovies();
+  } catch (error) {
+    console.error(error);
+    alert("영화 수정에 실패했습니다.");
+  }
+};
+
+const handleDeleteMovie = async (movieId) => {
+  const confirmed = window.confirm("이 영화를 삭제하시겠습니까?");
+  if (!confirmed) return;
+  try {
+    await deleteDoc(doc(db, "movies", movieId));
+
+    alert("영화가 삭제되었습니다.");
+    await fetchMovies();
+  } catch (error) {
+    console.error(error);
+    alert("영화 삭제에 실패했습니다.");
+  }
+}
 
   return (
     <div className="app">
@@ -234,9 +278,12 @@ const fetchMovies = async () => {
             <p className="welcome-user">
               {user.email}님, 환영합니다.
             </p>
-            <form className="movie-form" onSubmit={handleAddMovie}>
-              <h3>Add a New Movie</h3>
-
+            <form
+              id="movie-form"
+              className="movie-form"
+              onSubmit={editingMovieId ? handleUpdateMovie : handleAddMovie}
+            >
+              <h3>{editingMovieId ? "Edit Movie" : "Add a New Movie"}</h3>
               <input
                 type="text"
                 placeholder="영화 제목"
@@ -282,17 +329,33 @@ const fetchMovies = async () => {
                 onChange={(e) => setMovie({ ...movie, date: e.target.value })}
                 required
               />
-
               <textarea
                 placeholder="영화 감상평을 작성하세요."
                 value={movie.review}
                 onChange={(e) => setMovie({ ...movie, review: e.target.value })}
                 rows="4"
               />
-
               <button type="submit" className="primary-button">
-                Save Movie
+                {editingMovieId ? "Update Movie" : "Save Movie"}
               </button>
+              {editingMovieId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMovieId(null);
+                    setMovie({
+                      title: "",
+                      director: "",
+                      year: "",
+                      rating: "5",
+                      date: "",
+                      review: "",
+                    });
+                  }}
+                >
+                  취소
+                </button>
+              )}
             </form>
             {movies.length === 0 ? (
               <div className="empty-state">
@@ -310,6 +373,33 @@ const fetchMovies = async () => {
                     <p>평점: {"★".repeat(item.rating)}</p>
                     <p>관람일: {item.date}</p>
                     <p className="movie-review">{item.review || "감상평 없음"}</p>
+                    <div className="movie-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMovie({
+                            title: item.title,
+                            director: item.director,
+                            year: String(item.year),
+                            rating: String(item.rating),
+                            date: item.date,
+                            review: item.review || "",
+                          });
+                          setEditingMovieId(item.id);
+                          document.getElementById("movie-form")?.scrollIntoView({
+                            behavior: "smooth",
+                          });
+                        }}
+                      >
+                        수정
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMovie(item.id)}
+                      >
+                        삭제
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

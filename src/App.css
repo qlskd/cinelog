@@ -361,3 +361,23 @@ footer {
   background: #181818;
   color: #f5f3ed;
 }
+.movie-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.movie-actions button,
+.movie-form button[type="button"] {
+  padding: 10px 18px;
+  background: transparent;
+  border: 1px solid #555;
+  color: #c9a96e;
+  cursor: pointer;
+}
+
+.movie-actions button:hover,
+.movie-form button[type="button"]:hover {
+  border-color: #c9a96e;
+  background: #252117;
+}
