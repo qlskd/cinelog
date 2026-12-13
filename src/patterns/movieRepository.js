@@ -12,6 +12,8 @@ import {
 
 import { db } from "../firebase";
 
+import { adaptMovie } from "./movieAdapter";
+
 const movieCollection = collection(db, "movies");
 
 export const movieRepository = {
@@ -23,10 +25,7 @@ export const movieRepository = {
 
     const snapshot = await getDocs(q);
 
-    return snapshot.docs.map((item) => ({
-      id: item.id,
-      ...item.data(),
-    }));
+    return snapshot.docs.map((item) => adaptMovie(item));
   },
 
   async create(data) {
