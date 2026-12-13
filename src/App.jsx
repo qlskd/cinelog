@@ -1,5 +1,7 @@
-
 import { useEffect, useState } from "react";
+import { createMovie } from "./patterns/movieFactory";
+import { sortMovies } from "./patterns/movieSortStrategy";
+import { movieRepository } from "./patterns/movieRepository";
 
 import {
   onAuthStateChanged,
@@ -94,43 +96,25 @@ const fetchMovies = async () => {
   if (!auth.currentUser) return;
 
   try {
-    const q = query(
-      collection(db, "movies"),
-      where("userId", "==", auth.currentUser.uid)
+    const movieList = await movieRepository.getAll(
+      auth.currentUser.uid
     );
-
-    const querySnapshot = await getDocs(q);
-
-    const movieList = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-
     setMovies(movieList);
   } catch (error) {
     console.error("영화 목록 조회 실패:", error);
   }
 };
 
-const filteredMovies = movies
-  .filter((item) => {
+const filteredMovies = sortMovies(
+  movies.filter((item) => {
     const keyword = searchTerm.toLowerCase();
-
     return (
       item.title.toLowerCase().includes(keyword) ||
       item.director.toLowerCase().includes(keyword)
     );
-  })
-  .sort((a, b) => {
-    if (sortOrder === "rating") {
-      return b.rating - a.rating;
-    }
-
-    return (
-      (b.createdAt?.seconds || 0) -
-      (a.createdAt?.seconds || 0)
-    );
-  });
+  }),
+  sortOrder
+  );
 
   const handleAddMovie = async (e) => {
   e.preventDefault();
@@ -140,13 +124,12 @@ const filteredMovies = movies
     return;
   }
   try {
-    await addDoc(collection(db, "movies"), {
-      ...movie,
-      year: Number(movie.year),
-      rating: Number(movie.rating),
-      userId: auth.currentUser.uid,
-      createdAt: serverTimestamp(),
-    });
+    const newMovie = createMovie(
+      movie,
+      auth.currentUser.uid,
+      serverTimestamp()
+    );
+    await movieRepository.create(newMovie);
     alert("영화가 저장되었습니다.");
     setMovie({
       title: "",
@@ -167,7 +150,7 @@ const handleUpdateMovie = async (e) => {
   e.preventDefault();
   if (!auth.currentUser || !editingMovieId) return;
   try {
-    await updateDoc(doc(db, "movies", editingMovieId), {
+    await movieRepository.update(editingMovieId, {
       title: movie.title,
       director: movie.director,
       year: Number(movie.year),
@@ -196,15 +179,14 @@ const handleDeleteMovie = async (movieId) => {
   const confirmed = window.confirm("이 영화를 삭제하시겠습니까?");
   if (!confirmed) return;
   try {
-    await deleteDoc(doc(db, "movies", movieId));
-
+    await movieRepository.delete(movieId);
     alert("영화가 삭제되었습니다.");
     await fetchMovies();
   } catch (error) {
     console.error(error);
     alert("영화 삭제에 실패했습니다.");
   }
-}
+};
 
   return (
     <div className="app">
