@@ -340,3 +340,24 @@ footer {
   color: #f5f3ed;
   white-space: pre-wrap;
 }
+.movie-card,
+.movie-form,
+.collection {
+  color: #f5f3ed;
+}
+
+.movie-form input,
+.movie-form select,
+.movie-form textarea {
+  color: #f5f3ed;
+}
+
+.movie-form input::placeholder,
+.movie-form textarea::placeholder {
+  color: #777;
+}
+
+.movie-form select option {
+  background: #181818;
+  color: #f5f3ed;
+}
